@@ -1,0 +1,26 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
+
+@theme {
+    --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+    --font-poppins: 'Poppins', sans-serif;
+}
+
+@layer base {
+    body {
+        font-family: var(--font-poppins);
+        @apply bg-gray-900 text-gray-200;
+        background-image: url('/assets/bg.png');
+        background-size: cover;
+        background-attachment: fixed;
+        background-position: center;
+    }
+}
+
+.backdrop-blur-xl {
+    backdrop-filter: blur(24px);
+}

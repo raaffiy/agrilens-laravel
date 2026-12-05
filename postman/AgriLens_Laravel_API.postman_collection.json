@@ -1,0 +1,579 @@
+{
+  "info": {
+    "name": "AgriLens Laravel API",
+    "_postman_id": "a7b8c9d0-1122-4455-8899-agrilens0001",
+    "description": "Koleksi pengujian API lengkap untuk migrasi AgriLens ke Laravel (Autentikasi Sanctum Token, CRUD Modules/News/Discussions, Validasi Input, dan Upload File).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "module_id", "value": "", "type": "string" },
+    { "key": "news_id", "value": "", "type": "string" },
+    { "key": "discussion_id", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "01. Authentication (Token)",
+      "item": [
+        {
+          "name": "Register User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Token returned', () => pm.expect(json.token).to.be.a('string'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Petani Baru\",\n  \"email\": \"petani.postman@agrilens.id\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/register", "host": ["{{base_url}}"], "path": ["api", "register"] }
+          }
+        },
+        {
+          "name": "Login User (Get Bearer Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Success & token present', () => { pm.expect(json.success).to.eql(true); pm.expect(json.token).to.be.a('string'); });",
+                  "pm.collectionVariables.set('token', json.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"mraafi122@gmail.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/login", "host": ["{{base_url}}"], "path": ["api", "login"] }
+          }
+        },
+        {
+          "name": "Login (Invalid Password - 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status is 401 Unauthorized', () => pm.response.to.have.status(401));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"mraafi122@gmail.com\",\n  \"password\": \"wrongpassword\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/login", "host": ["{{base_url}}"], "path": ["api", "login"] }
+          }
+        },
+        {
+          "name": "Get Authenticated User (/api/me)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('User returned', () => pm.expect(pm.response.json().user.email).to.eql('mraafi122@gmail.com'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/me", "host": ["{{base_url}}"], "path": ["api", "me"] }
+          }
+        },
+        {
+          "name": "Get Authenticated User (No Token - 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status is 401 Unauthorized', () => pm.response.to.have.status(401));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/me", "host": ["{{base_url}}"], "path": ["api", "me"] }
+          }
+        },
+        {
+          "name": "Update Profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status is 200 OK', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rapi AgriLens\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/update-profile", "host": ["{{base_url}}"], "path": ["api", "update-profile"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Modules CRUD & File Upload",
+      "item": [
+        {
+          "name": "List Modules",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status is 200 OK', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/modules", "host": ["{{base_url}}"], "path": ["api", "modules"] }
+          }
+        },
+        {
+          "name": "Create Module (Validation Error - 422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 422 Unprocessable', () => pm.response.to.have.status(422));",
+                  "pm.test('Validation errors returned', () => pm.expect(pm.response.json().errors).to.have.keys(['title', 'category']));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\",\n  \"category\": \"KategoriSalah\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/modules", "host": ["{{base_url}}"], "path": ["api", "modules"] }
+          }
+        },
+        {
+          "name": "Create Module (Upload Image & Document)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('module_id', json.data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Tomat Hidroponik", "type": "text" },
+                { "key": "category", "value": "Panduan Menanam", "type": "text" },
+                { "key": "short_desc", "value": "Panduan praktis budidaya tomat hidroponik.", "type": "text" },
+                { "key": "long_desc", "value": "Penjelasan lengkap menanam tomat dengan sistem hidroponik NFT.", "type": "text" },
+                { "key": "benefits", "value": "Panen cepat dan higienis.", "type": "text" },
+                { "key": "planting_steps", "value": "1. Semai di rockwool 2. Pindah ke netpot.", "type": "text" },
+                { "key": "care_tips", "value": "Pantau pH nutrisi 5.5 - 6.5.", "type": "text" },
+                { "key": "image", "type": "file", "src": [] },
+                { "key": "document", "type": "file", "src": [] }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/api/modules", "host": ["{{base_url}}"], "path": ["api", "modules"] }
+          }
+        },
+        {
+          "name": "Get Module Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status is 200 OK', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/modules/{{module_id}}", "host": ["{{base_url}}"], "path": ["api", "modules", "{{module_id}}"] }
+          }
+        },
+        {
+          "name": "Update Module (Multipart _method=PUT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status is 200 OK', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "_method", "value": "PUT", "type": "text" },
+                { "key": "title", "value": "Tomat Hidroponik Edisi Revisi", "type": "text" },
+                { "key": "category", "value": "Panduan Menanam", "type": "text" }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/api/modules/{{module_id}}", "host": ["{{base_url}}"], "path": ["api", "modules", "{{module_id}}"] }
+          }
+        },
+        {
+          "name": "Delete Module",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status is 200 OK', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/modules/{{module_id}}", "host": ["{{base_url}}"], "path": ["api", "modules", "{{module_id}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. News CRUD & File Upload",
+      "item": [
+        {
+          "name": "List News",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status is 200 OK', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/news", "host": ["{{base_url}}"], "path": ["api", "news"] }
+          }
+        },
+        {
+          "name": "Create News (Validation Error - 422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status is 422 Unprocessable', () => pm.response.to.have.status(422));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\",\n  \"post_date\": \"invalid-date\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/news", "host": ["{{base_url}}"], "path": ["api", "news"] }
+          }
+        },
+        {
+          "name": "Create News (Upload Image)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('news_id', pm.response.json().data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Inovasi Irigasi Tetes Otomatis 2026", "type": "text" },
+                { "key": "category", "value": "Teknologi", "type": "text" },
+                { "key": "post_date", "value": "2026-12-04", "type": "text" },
+                { "key": "long_desc", "value": "Petani modern mulai menerapkan sistem irigasi tetes berbasis sensor kelembapan tanah.", "type": "text" },
+                { "key": "image", "type": "file", "src": [] }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/api/news", "host": ["{{base_url}}"], "path": ["api", "news"] }
+          }
+        },
+        {
+          "name": "Get News Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status is 200 OK', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/news/{{news_id}}", "host": ["{{base_url}}"], "path": ["api", "news", "{{news_id}}"] }
+          }
+        },
+        {
+          "name": "Update News",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status is 200 OK', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Inovasi Irigasi Tetes Otomatis (Update)\",\n  \"category\": \"Teknologi\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/news/{{news_id}}", "host": ["{{base_url}}"], "path": ["api", "news", "{{news_id}}"] }
+          }
+        },
+        {
+          "name": "Delete News",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status is 200 OK', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/news/{{news_id}}", "host": ["{{base_url}}"], "path": ["api", "news", "{{news_id}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Discussions CRUD",
+      "item": [
+        {
+          "name": "List Discussions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/discussions", "host": ["{{base_url}}"], "path": ["api", "discussions"] }
+          }
+        },
+        {
+          "name": "Create Discussion (Validation Error - 422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"content\": \"Hi\"\n}" },
+            "url": { "raw": "{{base_url}}/api/discussions", "host": ["{{base_url}}"], "path": ["api", "discussions"] }
+          }
+        },
+        {
+          "name": "Create Discussion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('discussion_id', pm.response.json().data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Bagaimana dosis pemupukan cabai pada fase generatif?\",\n  \"module_id\": 1\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/discussions", "host": ["{{base_url}}"], "path": ["api", "discussions"] }
+          }
+        },
+        {
+          "name": "Reply Discussion (Token Auth)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answer\": \"Gunakan pupuk tinggi kalium dan fosfor secara berkala tiap 10 hari.\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/discussions/{{discussion_id}}", "host": ["{{base_url}}"], "path": ["api", "discussions", "{{discussion_id}}"] }
+          }
+        },
+        {
+          "name": "Delete Discussion (Token Auth)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/discussions/{{discussion_id}}", "host": ["{{base_url}}"], "path": ["api", "discussions", "{{discussion_id}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. AI, Quiz & Logout",
+      "item": [
+        {
+          "name": "Generate Quiz",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/generate-quiz", "host": ["{{base_url}}"], "path": ["api", "generate-quiz"] }
+          }
+        },
+        {
+          "name": "Analyze Image (Multipart Upload)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "image", "type": "file", "src": [] }]
+            },
+            "url": { "raw": "{{base_url}}/api/analyze-image", "host": ["{{base_url}}"], "path": ["api", "analyze-image"] }
+          }
+        },
+        {
+          "name": "Logout (Revoke Token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/logout", "host": ["{{base_url}}"], "path": ["api", "logout"] }
+          }
+        }
+      ]
+    }
+  ]
+}
+
